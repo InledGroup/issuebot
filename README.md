@@ -2,9 +2,7 @@
 
 Discord bot running on Cloudflare Workers that connects Discord channels to GitHub Project Boards in the Inled-Pulsar-OS and InledGroup organizations.
 
-## Overview
-
-IssueBot allows community members and developers to report errors, propose suggestions, and view open issues on GitHub Project Boards directly from Discord by mentioning the bot.
+IssueBot is **only** the Discord bot: it runs stateless as a Discord Interactions webhook. There is no web panel, no public admin API and no stored data. Command registration is done locally with a script and your bot token.
 
 Supported Project Boards:
 - Inled-Pulsar-OS: https://github.com/orgs/Inled-Pulsar-OS/projects/1/views/2
@@ -23,72 +21,56 @@ Users can interact with IssueBot without typing syntax by clicking the inline bu
 - **Close Issue Button**: Opens a modal form to close an issue with an optional reason.
 - **Help Button**: Displays the interactive control center and command guide.
 
-### 2. Adding an Issue via Text
-Mention `@IssueBot` (or use `!issue`) and include:
-- Issue type: `error` (or `bug`) or `suggestion` (or `idea`)
-- Target organization: `pulsar` (for Inled-Pulsar-OS) or `inled` (for InledGroup)
-- Description of the issue
-
-Examples:
+### 2. Slash Commands
 ```
-@IssueBot error pulsar Spotlight icon does not show in dock
-@IssueBot suggestion pulsar Add dark mode toggle in control center
-@IssueBot error inled Login button unresponsive in customer portal
-@IssueBot suggestion inled Improve CLI installer output
+/issue help                      Show the interactive guide and buttons
+/issue view [org] [type]         List open issues from a board
+/issue create <title> <org> <type> [details]
+/issue comment <number> <message>
+/issue close <number> [reason]
+/help                            Interactive guide
+/panel                           Post the button panel in the current channel
 ```
 
-The bot adds a draft issue to the corresponding GitHub Project Board, automatically tags it with the appropriate Type (Error or Idea), and responds with interactive buttons and links.
-
-### 3. Viewing Issues from a Board
-Mention `@IssueBot` with `view` and the target organization (`pulsar` or `inled`):
-```
-@IssueBot view pulsar
-@IssueBot view pulsar error
-@IssueBot view pulsar idea
-@IssueBot view inled
-```
-
-### 4. Commenting on an Issue
-Post a comment directly to a GitHub issue:
-```
-@IssueBot comment #223 Fixed in the upcoming test build
-```
-
-### 5. Closing an Issue
-Close an issue on GitHub with an optional explanation:
-```
-@IssueBot close #223 Solved in Pear OS 1.0.4 ISO
-```
-
-### 6. Help and Guide
-Display the interactive guide and buttons:
-```
-@IssueBot help
-```
+Every member of the server can use them: they are registered with `default_member_permissions: "0"`, so no special role or administrator permission is required.
 
 ---
 
-## Log Dashboard
+## Registering the slash commands
 
-IssueBot includes a built-in public activity log dashboard served at `/` and `/logs`:
-- Real-time Gateway connection status
-- Connected Discord bot identity
-- Live event logs (issue creation, views, errors) with organization filtering
-- Direct links to both GitHub Project Boards
+Command registration needs the bot token, so it runs **locally**, never from the deployed Worker:
+
+```bash
+# Commands available in every server the bot is in (may take up to 1 hour to appear)
+DISCORD_BOT_TOKEN="..." node scripts/register-commands.mjs
+
+# Faster: commands only in your own server, visible immediately to all members
+DISCORD_BOT_TOKEN="..." node scripts/register-commands.mjs --guild=<SERVER_ID>
+```
+
+The token can also be placed in `.dev.vars` as `DISCORD_BOT_TOKEN=...` (and optionally `GUILD_ID=...`), which the script reads automatically.
+
+If members still cannot see the commands after registering:
+1. Re-invite the bot with both scopes `bot` and `applications.commands`.
+2. In Discord: **Server Settings → Integrations → IssueBot** and make sure no per-command permission override restricts it to administrators.
+3. If it was previously installed with restricted command permissions, remove and re-add the integration after registering with `default_member_permissions: "0"`.
 
 ---
 
 ## Configuration and Secrets
 
-Configure the following secrets in Cloudflare Workers using Wrangler:
-
 ```bash
-# Discord Bot Token
+# Discord bot token
 npx wrangler secret put DISCORD_BOT_TOKEN
 
-# GitHub Personal Access Token (requires project and repo scopes)
+# GitHub token with project and repo scopes
 npx wrangler secret put GITHUB_TOKEN
+
+# Optional: avoids the extra API call to resolve the application public key
+npx wrangler secret put DISCORD_PUBLIC_KEY
 ```
+
+The Worker URL configured as **Interactions Endpoint URL** in the Discord Developer Portal must point to the Worker root (`https://<worker>.workers.dev/`).
 
 ![](settings.png)
 
@@ -101,13 +83,15 @@ npx wrangler secret put GITHUB_TOKEN
    npm install
    ```
 
-2. Deploy to Cloudflare Workers:
+2. Deploy the Worker:
    ```bash
    npm run deploy
    ```
 
-3. Initialize Gateway Connection:
-   Visit the deployed worker URL and click "Reconectar Gateway".
+3. Check the logs:
+   ```bash
+   npx wrangler tail
+   ```
 
 ---
 

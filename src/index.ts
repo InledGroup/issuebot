@@ -1,12 +1,9 @@
-import { serveDashboardHtml } from "./dashboard";
 import {
   buildControlActionRows,
   editOriginalInteractionResponse,
   getCloseModal,
   getCommentModal,
   getCreateIssueModal,
-  registerSlashCommands,
-  sendDiscordMessage,
 } from "./discord";
 import {
   addIssueComment,
@@ -15,7 +12,8 @@ import {
   fetchProjectIssues,
   findIssueByNumber,
 } from "./github";
-import { clearRecentLogs, getRecentLogs, logEvent } from "./logger";
+import { logEvent } from "./logger";
+import { registerCommands } from "./register";
 import {
   getDiscordPublicKey,
   isRateLimited,
@@ -24,84 +22,44 @@ import {
 } from "./security";
 import { DiscordInteraction, Env } from "./types";
 
+/**
+ * IssueBot — bot stateless de Discord (Discord Interactions webhook).
+ *
+ * Este Worker SOLO atiende el webhook de interacciones de Discord.
+ * No hay panel web, ni endpoints de administración públicos.
+ * El registro de comandos de barra se hace desde scripts/register-commands.mjs
+ * con el token del bot en local (nunca desde Internet).
+ */
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
-    const path = url.pathname;
 
-    // 1. DISCORD INTERACTIONS WEBHOOK ENDPOINT
-    // Handles requests at root '/', '/discord/interactions', '/api/interactions'
-    // or any request containing Discord's Ed25519 signature headers.
+    // Discord firma todas sus peticiones (Ed25519). Aceptamos la ruta raíz y
+    // cualquier ruta para no romper la URL configurada en el portal de Discord.
     const isInteraction =
       request.method === "POST" &&
-      (path === "/" ||
-        path === "/discord/interactions" ||
-        path === "/api/interactions" ||
+      (url.pathname === "/" ||
+        url.pathname === "/discord" ||
+        url.pathname === "/discord/interactions" ||
         request.headers.has("x-signature-ed25519"));
 
     if (isInteraction) {
       return await handleDiscordInteraction(request, env, ctx);
     }
 
-    // 2. DASHBOARD HTML
-    if (path === "/" || path === "/logs" || path === "/index.html") {
-      return serveDashboardHtml();
-    }
-
-    // 3. API STATUS
-    if (path === "/api/status") {
-      const logs = getRecentLogs();
-      return Response.json({
-        ok: true,
-        mode: "Discord Interactions Webhook (0 Durable Objects - 100% Free)",
-        durableObjectsCount: 0,
-        botUsername: "IssueBot",
-        totalLogs: logs.length,
-      });
-    }
-
-    // 4. API LOGS
-    if (path === "/api/logs") {
-      if (request.method === "GET") {
-        return Response.json(getRecentLogs());
-      }
-      if (request.method === "DELETE") {
-        clearRecentLogs();
-        return Response.json({ ok: true });
-      }
-    }
-
-    // 5. REGISTER SLASH COMMANDS API
-    if (path === "/api/register-commands" && request.method === "POST") {
-      try {
-        const result = await registerSlashCommands(env);
-        return Response.json(result);
-      } catch (err) {
-        return Response.json({ ok: false, error: sanitizeOutput(String(err)) }, { status: 500 });
-      }
-    }
-
-    // 6. POST PANEL TO DISCORD CHANNEL API
-    if (path === "/api/post-panel" && request.method === "POST") {
-      try {
-        const body = (await request.json()) as { channel_id?: string };
-        if (!body.channel_id) {
-          return Response.json({ ok: false, error: "Missing channel_id" }, { status: 400 });
-        }
-        await sendDiscordMessage(
-          env,
-          body.channel_id,
-          getHelpMessage(),
-          undefined,
-          buildControlActionRows()
-        );
-        return Response.json({ ok: true, message: `Panel posted to channel ${body.channel_id}` });
-      } catch (err) {
-        return Response.json({ ok: false, error: sanitizeOutput(String(err)) }, { status: 500 });
-      }
-    }
-
     return new Response("Not found", { status: 404 });
+  },
+
+  async scheduled(_event: ScheduledEvent, env: Env, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil(
+      registerCommands(env)
+        .then((result) => {
+          console.log(`Comandos registrados (${result.count}) para ${result.name} (${result.id})`);
+        })
+        .catch((err) => {
+          console.error("Error registrando comandos:", err);
+        })
+    );
   },
 };
 

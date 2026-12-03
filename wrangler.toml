@@ -23,6 +23,11 @@ INLED_STATUS_DONE_ID = "98236657"
 # - GITHUB_TOKEN
 # - DISCORD_PUBLIC_KEY (optional, automatically resolved via Discord API if omitted)
 
+# Registro periodico de comandos: mantiene /issue, /help y /panel abiertos
+# a cualquier miembro del servidor, sin panel web ni permisos de admin.
+[triggers]
+crons = ["0 4 * * *"]
+
 [[migrations]]
 tag = "v2"
 deleted_classes = ["DiscordGateway", "LogStore"]

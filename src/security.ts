@@ -71,21 +71,6 @@ export async function verifyDiscordRequest(
 }
 
 /**
- * Computes an internal authentication token derived from DISCORD_BOT_TOKEN
- * that only this Cloudflare Worker runtime knows.
- */
-export async function getInternalGatewayToken(env: Env): Promise<string> {
-  const secret = env.DISCORD_BOT_TOKEN || "fallback-internal-secret";
-  const buffer = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(`issuebot-internal-auth:${secret}`)
-  );
-  return Array.from(new Uint8Array(buffer))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-}
-
-/**
  * Sanitizes any sensitive credentials (tokens, auth headers) from error messages or logs
  */
 export function sanitizeOutput(text: string): string {

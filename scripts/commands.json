@@ -1,0 +1,156 @@
+[
+  {
+    "name": "issue",
+    "description": "GitHub Project Board Issue Manager",
+    "type": 1,
+    "dm_permission": false,
+    "default_member_permissions": "0",
+    "options": [
+      {
+        "name": "help",
+        "description": "Display interactive issue board buttons and guide",
+        "type": 1
+      },
+      {
+        "name": "view",
+        "description": "View open issues on GitHub Project Boards",
+        "type": 1,
+        "options": [
+          {
+            "name": "org",
+            "description": "Organization board to view",
+            "type": 3,
+            "required": false,
+            "choices": [
+              { "name": "Inled-Pulsar-OS", "value": "pulsar" },
+              { "name": "InledGroup", "value": "inled" }
+            ]
+          },
+          {
+            "name": "type",
+            "description": "Filter by issue type",
+            "type": 3,
+            "required": false,
+            "choices": [
+              { "name": "All Types", "value": "all" },
+              { "name": "Errors Only", "value": "Error" },
+              { "name": "Ideas / Suggestions", "value": "Idea" },
+              { "name": "Help Tasks", "value": "Ayuda" }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "create",
+        "description": "Create a new issue on GitHub Project Board",
+        "type": 1,
+        "options": [
+          {
+            "name": "title",
+            "description": "Title of the issue or feature request",
+            "type": 3,
+            "required": true
+          },
+          {
+            "name": "org",
+            "description": "Organization board",
+            "type": 3,
+            "required": true,
+            "choices": [
+              { "name": "Inled-Pulsar-OS", "value": "pulsar" },
+              { "name": "InledGroup", "value": "inled" }
+            ]
+          },
+          {
+            "name": "type",
+            "description": "Type of issue",
+            "type": 3,
+            "required": true,
+            "choices": [
+              { "name": "Error / Bug", "value": "error" },
+              { "name": "Idea / Proposal", "value": "idea" }
+            ]
+          },
+          {
+            "name": "details",
+            "description": "Detailed description or reproduction steps",
+            "type": 3,
+            "required": false
+          }
+        ]
+      },
+      {
+        "name": "comment",
+        "description": "Post a comment to an existing GitHub issue",
+        "type": 1,
+        "options": [
+          {
+            "name": "number",
+            "description": "GitHub Issue number (e.g. 223)",
+            "type": 4,
+            "required": true
+          },
+          {
+            "name": "message",
+            "description": "Comment text to post on the issue",
+            "type": 3,
+            "required": true
+          },
+          {
+            "name": "org",
+            "description": "Organization board (default: pulsar)",
+            "type": 3,
+            "required": false,
+            "choices": [
+              { "name": "Inled-Pulsar-OS", "value": "pulsar" },
+              { "name": "InledGroup", "value": "inled" }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "close",
+        "description": "Close an issue on GitHub Project Board",
+        "type": 1,
+        "options": [
+          {
+            "name": "number",
+            "description": "GitHub Issue number to close (e.g. 223)",
+            "type": 4,
+            "required": true
+          },
+          {
+            "name": "reason",
+            "description": "Optional closing note or resolution reason",
+            "type": 3,
+            "required": false
+          },
+          {
+            "name": "org",
+            "description": "Organization board (default: pulsar)",
+            "type": 3,
+            "required": false,
+            "choices": [
+              { "name": "Inled-Pulsar-OS", "value": "pulsar" },
+              { "name": "InledGroup", "value": "inled" }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "help",
+    "description": "Show IssueBot interactive dashboard and action buttons",
+    "type": 1,
+    "dm_permission": false,
+    "default_member_permissions": "0"
+  },
+  {
+    "name": "panel",
+    "description": "Post the interactive IssueBot control panel in this channel",
+    "type": 1,
+    "dm_permission": false,
+    "default_member_permissions": "0"
+  }
+]
