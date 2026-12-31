@@ -4,7 +4,6 @@
     "description": "GitHub Project Board Issue Manager",
     "type": 1,
     "dm_permission": false,
-    "default_member_permissions": "0",
     "options": [
       {
         "name": "help",

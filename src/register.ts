@@ -4,7 +4,7 @@ import type { Env } from "./types";
 const DISCORD_API = "https://discord.com/api/v10";
 
 /**
- * Registra los comandos globales con default_member_permissions="0", de modo
+ * Registra los comandos globales sin default_member_permissions (null), de modo
  * que cualquier miembro del servidor puede usarlos sin ser administrador.
  *
  * Se ejecuta desde el cron del Worker (o desde scripts/register-commands.mjs
